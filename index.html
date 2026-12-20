@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1417">
+  <meta name="description" content="跟随回音穿过五个地区，在最后一拍合奏的原创节奏平台游戏。">
+  <title>双声回途 · Homeward Duet</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="game/chapters.js"></script>
+  <script defer src="game/sound.js"></script>
+  <script defer src="game/platform.js"></script>
+  <script defer src="game/grove.js"></script>
+  <script defer src="game/grove-art.js"></script>
+  <script defer src="game/landscape.js"></script>
+  <script defer src="game/game.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <filter id="portrait-alpha" color-interpolation-filters="sRGB">
+        <feComponentTransfer>
+          <feFuncA type="linear" slope="1.08" intercept="-0.08"/>
+        </feComponentTransfer>
+      </filter>
+    </defs>
+  </svg>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="emblem" aria-hidden="true"></span><span>双声回途</span></div>
+      <div class="tools">
+        <button id="pause-btn" class="icon-button" title="暂停" aria-label="暂停" hidden>Ⅱ</button>
+        <button id="mute-btn" class="icon-button" aria-pressed="false" title="声音" aria-label="静音">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="sound-wave" d="M16 9a4 4 0 0 1 0 6m2.7-8a7 7 0 0 1 0 10"/><path class="sound-cross" d="m16 10 5 5m0-5-5 5"/></svg>
+        </button>
+        <button id="full-btn" class="icon-button" aria-label="全屏" title="全屏">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H5v4m10-4h4v4m0 6v4h-4m-6 0H5v-4"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section id="stage" class="stage" data-mode="menu" aria-label="双声回途游戏">
+      <canvas id="world" width="640" height="360" aria-label="游戏画面"></canvas>
+      <div id="menu" class="layer menu">
+        <div class="cover" aria-hidden="true"></div>
+        <div class="menu-content">
+          <p class="eyebrow" lang="en"><span></span>Homeward Duet</p>
+          <h1>双声回途</h1>
+          <p class="subtitle">沿着熟悉的节拍，回到声音开始的地方。</p>
+          <div class="menu-actions">
+            <button id="start-btn" class="primary">开始旅程</button>
+            <button id="levels-btn" class="quiet">选择关卡</button>
+            <button id="practice-btn" class="quiet">选段练习</button>
+            <button id="settings-btn" class="quiet">游戏设置</button>
+          </div>
+        </div>
+        <div class="menu-help"><kbd>↑</kbd> <kbd>↓</kbd> 选择 <kbd>Enter</kbd> 确认</div>
+      </div>
+
+      <div id="hud" class="hud" hidden>
+        <div class="area-name"><span id="area-number"></span><strong id="area-label"></strong><small id="room-label"></small><small id="notes" hidden></small></div>
+        <div class="abilities"><span class="jump-pip"></span>二段跳 <span class="dash-pip"></span>冲刺</div>
+        <div id="beat-hud" class="beat-hud" hidden>
+          <div class="beat-rail" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <span id="beat-status"></span>
+        </div>
+        <span id="hint" class="hint"></span>
+        <span id="retry" role="status" hidden></span>
+      </div>
+
+      <div id="story" class="layer story" hidden>
+        <div id="comic-previous" class="comic" hidden aria-hidden="true"></div>
+        <div id="comic" class="comic" hidden aria-hidden="true"></div>
+        <button id="skip-comic" class="skip-comic" hidden>跳过漫画</button>
+        <div id="cast" hidden>
+          <div id="voice-left" class="voice" role="img"></div>
+          <div id="voice-right" class="voice" role="img"></div>
+        </div>
+        <div id="dialogue" class="dialogue">
+          <div id="speaker-portrait" class="speaker-portrait" role="img" hidden></div>
+          <div id="story-card" class="story-card">
+            <div class="story-copy" aria-live="polite">
+              <div class="story-heading"><span id="speaker" class="speaker"></span><span id="story-page"></span></div>
+              <p id="story-text"></p>
+            </div>
+            <button id="next-btn" class="quiet">继续 <kbd data-key-label="interact">J</kbd></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="panel" class="layer panel-layer" hidden>
+        <div class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title">
+          <div class="panel-mark" aria-hidden="true"><span class="emblem"></span></div>
+          <h2 id="panel-title"></h2>
+          <div id="panel-settings" hidden>
+            <label class="setting">音量 <input id="volume" type="range" min="0" max="100" value="65" aria-label="音量"></label>
+            <label class="setting">宽容判定 <input id="assist" type="checkbox"></label>
+            <p class="setting-note">节拍容差从 ±65 毫秒放宽至 ±105 毫秒。</p>
+            <button id="key-settings-btn" class="quiet">更改游戏快捷键</button>
+            <div class="setting"><span id="calibration-label">校准 0 ms</span><button id="calibrate-btn" class="quiet">校准节拍</button></div>
+            <p id="calibration-status" class="setting-note" hidden></p>
+            <button id="reset-calibration" class="quiet" hidden>清除校准</button>
+          </div>
+          <div id="panel-bindings" hidden>
+            <div class="key-settings">
+              <button class="quiet" data-binding="left">左移 <kbd>A</kbd></button>
+              <button class="quiet" data-binding="right">右移 <kbd>D</kbd></button>
+              <button class="quiet" data-binding="jump">跳跃 <kbd>空格</kbd></button>
+              <button class="quiet" data-binding="dash">冲刺 <kbd>Shift</kbd></button>
+              <button class="quiet" data-binding="interact">交互 <kbd>J</kbd></button>
+              <button class="quiet" data-binding="pause">暂停 <kbd>Esc</kbd></button>
+              <button class="quiet" data-binding="fullscreen">全屏 <kbd>G</kbd></button>
+            </div>
+            <p id="binding-status" class="setting-note" role="status">选择一个动作，再按下新按键。</p>
+          </div>
+          <div id="panel-practice" hidden><label class="setting">练习房间 <select id="practice-room"></select></label><p id="practice-detail" class="setting-note"></p></div>
+          <div id="panel-levels" hidden>
+            <label class="setting">章节 <select id="level-select"></select></label>
+            <p id="level-detail" class="setting-note"></p>
+          </div>
+          <div id="panel-stats" class="stats" hidden></div>
+          <p class="setting-note" id="panel-notes" hidden></p>
+          <button id="panel-primary" class="primary"></button>
+          <button id="panel-secondary" class="quiet"></button>
+          <button id="panel-preferences" class="quiet" hidden>游戏设置</button>
+          <button id="panel-exit" class="quiet" hidden>返回标题</button>
+        </div>
+      </div>
+      <div id="chapter-curtain" class="layer chapter-curtain" aria-hidden="true" hidden>
+        <div id="chapter-card" class="chapter-card" hidden>
+          <span id="chapter-kicker"></span>
+          <h2 id="chapter-title"></h2>
+          <p id="chapter-intro"></p>
+        </div>
+      </div>
+    </section>
+
+    <div id="touch" class="touch" aria-label="触屏操作">
+      <div><button data-action="left" aria-label="左移">←</button><button data-action="right" aria-label="右移">→</button></div>
+      <div><button data-action="jump">跳跃</button><button data-action="dash">冲刺</button><button data-action="interact">交互</button><button data-action="chord">合奏</button></div>
+    </div>
+
+    <footer class="lower">
+      <ol id="journey" class="journey" aria-label="旅程进度">
+        <li>平原</li><li>湖泊</li><li>沙漠</li><li>火山</li><li>森林</li>
+      </ol>
+      <div class="controls" aria-label="操作"><span><kbd data-key-label="left">A</kbd> <kbd data-key-label="right">D</kbd> 移动</span><span><kbd data-key-label="jump">空格</kbd> 跳跃</span><span><kbd data-key-label="dash">Shift</kbd> 冲刺</span><span><kbd data-key-label="interact">J</kbd> 交互</span><span><kbd data-key-label="pause">Esc</kbd> 暂停</span></div>
+    </footer>
+  </main>
+</body>
+</html>
